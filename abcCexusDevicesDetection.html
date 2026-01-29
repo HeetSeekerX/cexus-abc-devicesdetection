@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cexus - Device Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            font-family: Impact, 'Arial Black', sans-serif;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at center, rgba(139, 0, 0, 0.15) 0%, rgba(139, 0, 0, 0.05) 40%, transparent 70%);
+            pointer-events: none;
+            animation: mistPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes mistPulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 0.3; }
+        }
+
+        .logo {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 56px;
+            letter-spacing: -1px;
+            line-height: 1;
+            font-weight: 900;
+            z-index: 10;
+        }
+
+        .logo .ce {
+            color: #7A6349;
+        }
+
+        .logo .x {
+            color: #808080;
+            display: inline-block;
+            transform: scaleX(1.3);
+            margin: 0 3px;
+        }
+
+        .logo .u, .logo .s {
+            color: #808080;
+        }
+
+        .divider {
+            position: absolute;
+            top: 85px;
+            left: 0;
+            right: 12.5%;
+            height: 0.5px;
+            background-color: #444;
+            z-index: 5;
+        }
+
+        .grid-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 700px;
+            height: 450px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 2fr 1fr;
+            gap: 2px;
+        }
+
+        .device-box {
+            background-color: rgba(26, 26, 26, 0.9);
+            border: 1px solid #444;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .usb-box {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .hdmi-box {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .lan-box {
+            grid-column: 1 / 3;
+            grid-row: 2;
+            flex-direction: row;
+            align-items: center;
+        }
+
+        .box-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            color: #7A6349;
+            letter-spacing: 1px;
+        }
+
+        .indicator {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: #222;
+            border: 3px solid #333;
+            transition: all 0.4s ease;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .indicator.active {
+            background-color: #0f0;
+            border-color: #0a0;
+            box-shadow: 0 0 20px #0f0, inset 0 0 10px rgba(0, 255, 0, 0.3);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { 
+                box-shadow: 0 0 20px #0f0, inset 0 0 10px rgba(0, 255, 0, 0.3);
+            }
+            50% { 
+                box-shadow: 0 0 30px #0f0, 0 0 40px rgba(0, 255, 0, 0.5), inset 0 0 15px rgba(0, 255, 0, 0.5);
+            }
+        }
+
+        .device-list {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 15px;
+            color: #999;
+            line-height: 2;
+            white-space: pre-line;
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .device-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .device-list::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .device-list::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 3px;
+        }
+
+        .lan-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 15px;
+            color: #999;
+        }
+
+        .lan-label {
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 20px;
+            color: #7A6349;
+            letter-spacing: 1px;
+        }
+
+        .hdmi-status {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 15px;
+            color: #999;
+        }
+
+        @media (max-width: 800px) {
+            .grid-container {
+                width: 90%;
+                height: auto;
+                grid-template-rows: 200px 200px 80px;
+            }
+
+            .logo {
+                font-size: 42px;
+            }
+
+            .divider {
+                top: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="logo">
+        <span class="ce">Ce</span><span class="x">x</span><span class="u">u</span><span class="s">s</span>
+    </div>
+    
+    <div class="divider"></div>
+    
+    <div class="grid-container">
+        <div class="device-box usb-box">
+            <div class="box-header">
+                <div class="indicator" id="usbIndicator"></div>
+                <span>USB</span>
+            </div>
+            <div class="device-list" id="usbDevices">No devices detected</div>
+        </div>
+        
+        <div class="device-box hdmi-box">
+            <div class="box-header">
+                <div class="indicator" id="hdmiIndicator"></div>
+                <span>HDMI</span>
+            </div>
+            <div class="hdmi-status" id="hdmiStatus">Checking display...</div>
+        </div>
+        
+        <div class="device-box lan-box">
+            <div class="indicator" id="lanIndicator"></div>
+            <span class="lan-label">LAN</span>
+            <div class="lan-info">
+                <span id="lanInfo">Checking connection...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // USB Device Detection
+        async function detectUSBDevices() {
+            const usbIndicator = document.getElementById('usbIndicator');
+            const usbDevices = document.getElementById('usbDevices');
+            
+            if ('usb' in navigator) {
+                try {
+                    const devices = await navigator.usb.getDevices();
+                    
+                    if (devices.length > 0) {
+                        usbIndicator.classList.add('active');
+                        const deviceNames = devices.map((device, index) => 
+                            `Device ${index + 1}: ${device.productName || 'Unknown Device'}`
+                        ).join('\n');
+                        usbDevices.textContent = deviceNames;
+                    } else {
+                        usbIndicator.classList.remove('active');
+                        usbDevices.textContent = 'No devices detected\n\nClick to grant USB access permission';
+                    }
+                } catch (error) {
+                    usbDevices.textContent = 'Error accessing USB devices';
+                }
+            } else {
+                usbDevices.textContent = 'USB API not supported in this browser';
+            }
+        }
+
+        // Request USB permission on click
+        document.querySelector('.usb-box').addEventListener('click', async () => {
+            if ('usb' in navigator) {
+                try {
+                    await navigator.usb.requestDevice({ filters: [] });
+                    detectUSBDevices();
+                } catch (error) {
+                    console.log('USB permission denied or cancelled');
+                }
+            }
+        });
+
+        // HDMI Detection (via display detection)
+        function detectHDMI() {
+            const hdmiIndicator = document.getElementById('hdmiIndicator');
+            const hdmiStatus = document.getElementById('hdmiStatus');
+            
+            if (screen.width > 0 && screen.height > 0) {
+                hdmiIndicator.classList.add('active');
+                hdmiStatus.textContent = `Display detected: ${screen.width}x${screen.height}`;
+            } else {
+                hdmiIndicator.classList.remove('active');
+                hdmiStatus.textContent = 'No display detected';
+            }
+        }
+
+        // LAN Detection
+        async function detectLAN() {
+            const lanIndicator = document.getElementById('lanIndicator');
+            const lanInfo = document.getElementById('lanInfo');
+            
+            if (navigator.onLine) {
+                lanIndicator.classList.add('active');
+                
+                if ('connection' in navigator || 'mozConnection' in navigator || 'webkitConnection' in navigator) {
+                    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+                    const type = conn.effectiveType || conn.type || 'Unknown';
+                    lanInfo.textContent = `Connected • ${type.toUpperCase()}`;
+                } else {
+                    lanInfo.textContent = 'Connected • Online';
+                }
+            } else {
+                lanIndicator.classList.remove('active');
+                lanInfo.textContent = 'Disconnected • Offline';
+            }
+        }
+
+        // Listen for USB device connections
+        if ('usb' in navigator) {
+            navigator.usb.addEventListener('connect', detectUSBDevices);
+            navigator.usb.addEventListener('disconnect', detectUSBDevices);
+        }
+
+        // Listen for network changes
+        window.addEventListener('online', detectLAN);
+        window.addEventListener('offline', detectLAN);
+
+        // Initial detection
+        detectUSBDevices();
+        detectHDMI();
+        detectLAN();
+
+        // Periodic refresh
+        setInterval(detectUSBDevices, 3000);
+        setInterval(detectLAN, 3000);
+    </script>
+</body>
+</html>
